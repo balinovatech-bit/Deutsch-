@@ -1,0 +1,43 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+with sync_playwright() as w:
+ b=w.chromium.launch(args=['--no-sandbox','--disable-gpu'])
+ p=b.new_page(viewport=dict(width=320,height=710))
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ p.route('https://meister.test/**',lambda r:r.fulfill(path=Path('public')/(r.request.url.split('/')[-1] or 'index.html')))
+ p.goto('https://meister.test/');p.set_default_timeout(3500)
+ def click(a):p.locator('[data-do="'+a+'"]').first.click()
+ def choice(label):p.get_by_role("button",name=label,exact=True).click()
+ def type_answer(x):p.fill('#guided input',x);p.locator('#guided .primary').click()
+ def width():assert p.evaluate('document.body.scrollWidth<=innerWidth')
+ click('lab-index');width();click('lab-open:0');width();click('lab-start')
+ choice('good morning');click('lab-next');choice('hello');click('lab-next')
+ p.reload();click('lab-index');click('lab-open:0');click('lab-start')
+ type_answer('Guten Morgen');click('lab-next')
+ choice('good day');click('lab-next')
+ type_answer('ich');click('lab-next')
+ choice('am');click('lab-next')
+ p.fill('#guided input','Tsch');click('lab-letter:2');click('lab-letter:3')
+ assert p.input_value('#guided input')=='Tschüß'
+ type_answer('Tschüss');click('lab-next')
+ choice('bin');click('lab-next')
+ click('lab-help');type_answer('Guten Morgen!');click('lab-next')
+ choice('Mila');click('lab-next')
+ for x in ['Guten','Tag','Ali']:p.get_by_role('button',name=x,exact=True).click()
+ click('lab-check');click('lab-next')
+ choice('Tschüss!');click('lab-next')
+ type_answer('Ich bin Sam.');click('lab-next');width()
+ for c in p.locator('#reflect input').all():c.check()
+ p.locator('#reflect button').click()
+ assert '10 / 12 first try' in p.inner_text('#app')
+ click('lab-open:1');assert 'classmate' in p.inner_text('#app')
+ p.evaluate("""()=>{const s=JSON.parse(localStorage['meister.v1']);s['first-day'].words[0].due=1;localStorage['meister.v1']=JSON.stringify(s)}""")
+ p.reload();click('page:Review');click('lab-index');click('lab-review');type_answer('Hallo');click('lab-next')
+ assert '1 / 1 recalled' in p.inner_text('#app')
+ click('theme');click('lab-index')
+ for j in range(10):
+  click('lab-open:'+str(j));width();click('lab-index')
+ assert not errors,errors
+ p.unroute_all(behavior='wait');b.close()
+ print('Guided practice, speaking rubric, first attempts, reload and recall passed')

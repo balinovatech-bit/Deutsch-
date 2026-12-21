@@ -32,3 +32,7 @@ Open Course → Real-life German for 15 practical modules. Each has a worked exa
 The original unit IDs, word bank and grammar history are unchanged. Append new situations in public/scenes.js without renumbering existing ones. The optional real and checks fields in the progress JSON store lesson steps, scheduling and completed checkpoints. Missed situations return after ten minutes. Clean completions schedule reviews after one, three, seven and then 21 days. These intervals are design choices. Run npm test and python tests/real.py for content and browser checks.
 
 The design draws on the [CEFR Companion Volume](https://rm.coe.int/common-european-framework-of-reference-for-languages-learning-teaching/16809ea0d4), [Goethe A1 tasks](https://www.goethe.de/ins/in/en/m/spr/prf/gzsd1.cfm) and [Kim and Webb on spaced practice](https://doi.org/10.1111/lang.12479). The scenarios are original practice material and are not official exam questions.
+
+## Guided lessons
+
+See [the guided A1 design and authoring notes](GUIDED.md) for learning outcomes, research, review intervals and the lesson engine.

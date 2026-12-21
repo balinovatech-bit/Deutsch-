@@ -1,3 +1,4 @@
+import * as guided from './workshop.js'
 import * as real from './real.js'
 import {begin,setupAction,setup,plan,path,identity,celebrate} from './journey.js'
 import {avatars,profile,garden,quest,record,report,unlock,weak,recommendations,enrich} from './growth.js'
@@ -30,9 +31,9 @@ function render(){
  document.body.classList.remove('boot')
  document.body.dataset.page=page
  document.body.classList.toggle('dark',s.dark);header()
- $('nav').innerHTML=[...menus.slice(0,-1),'Progress','Settings'].map(n=>btn(icon(n==='Progress'?'Bolt':n)+n+(n==='Review'&&due(s).length?'<em>'+due(s).length+'</em>':''),n==='Progress'?'stats':'page:'+n,(page===n||['Real','Lesson'].includes(page)&&n==='Course'||page==='Setup'&&n==='Home'||page==='Session'&&n===(review?'Review':'Practice'))?'active':'')).join('')
+ $('nav').innerHTML=[...menus.slice(0,-1),'Progress','Settings'].map(n=>btn(icon(n==='Progress'?'Bolt':n)+n+(n==='Review'&&due(s).length?'<em>'+due(s).length+'</em>':''),n==='Progress'?'stats':'page:'+n,(page===n||['Real','Lesson','Guided'].includes(page)&&n==='Course'||page==='Setup'&&n==='Home'||page==='Session'&&n===(review?'Review':'Practice'))?'active':'')).join('')
  $('#foot').innerHTML=`<small>COURSE PROGRESS</small><b>${Object.keys(s.cards).filter(seen).length} / 200 words</b>${bar(Object.keys(s.cards).filter(seen).length/2)}<small>${local?(storageKey()==='meister.v1'?'Saved on this device':'Account progress'):'Session only · export to save'}</small>`
- app.innerHTML=({Home:home,Real:()=>real.directory(s),Lesson:()=>real.lesson(s),Setup:setup,Progress:()=>report(s,identity(s,xp())+real.invitation(s)),Practice:practice,Course:course,Words:bank,Review:revision,Settings:settings,Session:session})[page]()
+ app.innerHTML=({Home:home,Guided:()=>guided.view(s),Real:()=>real.directory(s),Lesson:()=>real.lesson(s),Setup:setup,Progress:()=>report(s,identity(s,xp())+guided.entry(s)+real.invitation(s)),Practice:practice,Course:course,Words:bank,Review:revision,Settings:settings,Session:session})[page]()
  document.querySelector('nav .active')?.setAttribute('aria-current','page')
  if(page==='Words'){$('#search').value=search;list()}
 }
@@ -43,18 +44,18 @@ function home(){
  const done=s.days[day()]||0,h=new Date().getHours(),g=h<12?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'
  const weekly=range(-6,7).map(d=>s.days[day(d)]||0)
  return title(g+(s.name?', '+escapeText(s.name):'')+'!',btn('My progress →','page:Progress','link'))+`<div class="dashboard"><div><div class="hero"><div class="land"><div class="mascot ${done>=s.goal?'happy':''}"><img src="${done>=s.goal?'cheer':'cat'}.svg" alt=""></div>${done>=s.goal?'<span class="cheer">Super!</span>':''}</div><div class="copy"><small>UNIT ${String(s.unit+1).padStart(2,'0')} &nbsp; / &nbsp; 10</small><h2>${unit()[0]}</h2><p>${complete?'All 20 words learned ✓':'20 words · 2 grammar rules'}</p>${action}</div></div>
- ${real.invitation(s)}${plan(s)}<div class="row spread"><h2>Quick practice</h2>${btn('All modes →','page:Practice','link')}</div><div class="tiles">${modes.slice(0,4).map(tile).join('')}</div>
+ ${guided.entry(s)}${real.invitation(s)}${plan(s)}<div class="row spread"><h2>Quick practice</h2>${btn('All modes →','page:Practice','link')}</div><div class="tiles">${modes.slice(0,4).map(tile).join('')}</div>
  <div class="row spread"><h2>Learning path</h2>${btn('All units →','page:Course','link')}</div>${units.map((_,i)=>i>=Math.min(7,s.unit)&&i<Math.min(7,s.unit)+3?unitRow(i):'').join('')}</div>
  <div><article><div class="row spread"><h3>Daily goal</h3>${btn('Edit','setup','link')}</div><div class="ring" style="--p:${Math.min(100,done/s.goal*100)}%"><div><strong>${done} / ${s.goal}</strong><small>activities</small></div></div><p>${done>=s.goal?'Ziel erreicht! Goal reached.':(s.goal-done)+' more to reach your goal'}</p></article>
  ${quest(s)}${garden(s)}<article><h3>Last 7 days</h3><div class="week">${weekly.map((n,i)=>`<div><small>${n}</small><div class="track"><div style="height:${n/Math.max(s.goal,...weekly)*100}%"></div></div><small>${new Date(day(i-6)+'T12:00').toLocaleDateString('en',{weekday:'narrow'})}</small></div>`).join('')}</div></article>
  <article><h3>Review queue</h3><p>${due(s).length} words due now</p>${btn('Open review →','page:Review','link')}</article></div></div>`
 }
 function unitRow(i){return btn(`<i>${String(i+1).padStart(2,'0')}</i><span><b>${units[i][0]}</b>${bar(learned(i)*5)}</span><small>${learned(i)}/20</small>${icon('Arrow')}`,'open:'+i,'unitrow')}
-function course(){return btn('Real-life German · 15 modules '+icon('Arrow'),'page:Real','link')+path(s,learned)}
+function course(){return guided.entry(s)+btn('Real-life German · 15 modules '+icon('Arrow'),'page:Real','link')+path(s,learned)}
 function practice(){return title('Practice',selector())+real.invitation(s)+`<p>Unit ${s.unit+1} · ${learned(s.unit)} of 20 words rated Good or higher</p><div class="tiles">${modes.map(tile).join('')}</div><h2>Reference</h2>`+[['Sound guide',sounds],['Verb forms',verbs]].map(([n,rows])=>`<details><summary>${n}</summary><div class="scroll"><table>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</table></div></details>`).join('')+'<p>Sound cues are approximate. For nouns, add der (dair), die (dee) or das (dass) before the cue. Möchte* is a polite form of mögen.</p>'}
 function revision(){
  let d=due(s),next=Object.keys(s.cards).filter(i=>s.cards[i].due>Date.now()).sort((a,b)=>s.cards[a].due-s.cards[b].due)
- return title('Review')+(real.dueScenes(s).length?real.invitation(s):'')+recommendations(s)+`<article><h2>${d.length} words due</h2><p>Rate your recall after revealing a card. Stronger recall means a longer wait before the next review.</p>${d.length?btn('Review now','due','primary'):btn('Study new words','page:Practice','primary')}</article><h2>Coming up</h2>`+(next.slice(0,30).map(i=>`<div class="entry"><b>${words[i][0]}</b><small>${new Date(s.cards[i].due).toLocaleString()}</small></div>`).join('')||'<p>Rate a flashcard to schedule it.</p>')
+ return title('Review')+guided.entry(s,true)+(real.dueScenes(s).length?real.invitation(s):'')+recommendations(s)+`<article><h2>${d.length} words due</h2><p>Rate your recall after revealing a card. Stronger recall means a longer wait before the next review.</p>${d.length?btn('Review now','due','primary'):btn('Study new words','page:Practice','primary')}</article><h2>Coming up</h2>`+(next.slice(0,30).map(i=>`<div class="entry"><b>${words[i][0]}</b><small>${new Date(s.cards[i].due).toLocaleString()}</small></div>`).join('')||'<p>Rate a flashcard to schedule it.</p>')
 }
 function bank(){return title('Word bank')+`<div class="row"><input id="search" placeholder="Search German or English" aria-label="Search words"><select id="filter" aria-label="Filter words">${['All','Saved','Learning','Learned','This unit'].map(x=>`<option ${filter===x?'selected':''}>${x}</option>`).join('')}</select></div><div id="list"></div>`}
 const star=i=>btn(icon('Words')+'<span class="sr">'+(s.book.includes(i)?'Remove bookmark':'Save word')+'</span>','star:'+i,'star'+(s.book.includes(i)?' saved':''))
@@ -63,7 +64,7 @@ function list(){
  const found=words.map(([a,b,c],i)=>[a,c].join(' ').toLowerCase().includes(q)&&({All:true,Saved:s.book.includes(i),Learning:s.cards[i]&&!seen(i),Learned:seen(i),'This unit':ids().includes(i)})[filter]? `<div class="entry">${star(i)}${btn('<b>'+a+'</b><small>'+b+'</small>','word:'+i,'wordlink')}<span>${c}</span>${btn(icon('Sound')+'<span class="sr">Listen</span>','say:'+i,'round')}</div>`:'').join('')
  $('#list').innerHTML=found||'<article class="empty">'+icon('Words')+'<h3>'+(filter==='Saved'&&!q?'No saved words yet':'No matching words')+'</h3><p>'+(filter==='Saved'&&!q?'Tap a bookmark beside any word to keep it here.':'Try another spelling or clear your filters.')+'</p>'+btn('Show all words','clear-search','primary')+'</article>'
 }
-function settings(){return title('Settings')+account()+profile(s)+`<article><h3>Daily goal</h3><p>Each card rating, quiz answer, newly solved grammar exercise, new situation step or first checkpoint pass earns 5 XP.</p><select id="goal" aria-label="Daily goal">${[5,10,15,20,30].map(n=>`<option value="${n}" ${s.goal===n?'selected':''}>${n} activities</option>`).join('')}</select></article><article><h3>Feedback</h3><label><input type="checkbox" id="effects" ${s.effects?'checked':''}> Chime and vibration when I reach my daily goal</label><p>On supported devices with motion enabled.</p></article><article><h3>Appearance</h3>${btn(s.dark?'Use light mode':'Use dark mode','theme')}</article><article><h3>Your progress</h3><p>Guest progress and notes stay in this browser. Export a backup before moving to another device or deployment.</p><div class="row">${btn('Export backup','export','primary')}${btn('Restore backup','import')}</div></article>`}
+function settings(){return title('Settings')+account()+profile(s)+`<article><h3>Daily goal</h3><p>Each card rating, quiz answer, newly solved grammar exercise, new guided exercise, new situation step or first checkpoint pass earns 5 XP.</p><select id="goal" aria-label="Daily goal">${[5,10,15,20,30].map(n=>`<option value="${n}" ${s.goal===n?'selected':''}>${n} activities</option>`).join('')}</select></article><article><h3>Feedback</h3><label><input type="checkbox" id="effects" ${s.effects?'checked':''}> Chime and vibration when I reach my daily goal</label><p>On supported devices with motion enabled.</p></article><article><h3>Appearance</h3>${btn(s.dark?'Use light mode':'Use dark mode','theme')}</article><article><h3>Your progress</h3><p>Guest progress and notes stay in this browser. Export a backup before moving to another device or deployment.</p><div class="row">${btn('Export backup','export','primary')}${btn('Restore backup','import')}</div></article>`}
 function start(m,items,rev=false,isExam=false){
  exam=isExam
  fromWords=page==='Words';if(fromWords)bankScroll=scrollY;mode=m;review=rev;page='Session';pos=0;wrong=[];reverse=false
@@ -115,9 +116,19 @@ function next(){
  question();scrollTo(0,0)
 }
 function toggle(a,x){if(a.includes(x))a.splice(a.indexOf(x),1);else a.push(x)}
+function runWorkshop(act,value){
+ if(!guided.handle(act,value,s,save,award))return
+ page='Guided';render()
+ if(!['tile','undo','help'].includes(act))scrollTo(0,0)
+ const next=app.querySelector('[data-do="lab-next"]')
+ if(next){next.focus({preventScroll:true});next.scrollIntoView({block:'nearest'})}
+}
+window.addEventListener('pagehide',guided.stop)
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-do]');if(!button)return
  const [act,val]=button.dataset.do.split(':'),i=Number(val),id=deck[pos]
+ if(act.startsWith('lab-'))return runWorkshop(act.slice(4),i)
+ if(page==='Guided'&&act!=='theme')guided.stop()
  if(['stats','setup','page','open','mode','next','rate','word','due','retry'].includes(act))window.speechSynthesis?.cancel()
  if(act.startsWith('cloud-'))return auth(act)
  switch(act){
@@ -184,7 +195,13 @@ function showResponse(){
  next?.focus({preventScroll:true});next?.scrollIntoView({block:'nearest'})
 }
 document.addEventListener('submit',e=>{
- e.preventDefault();const n=e.target.dataset.n,input=e.target.querySelector('input'),value=normalize(input.value)
+ e.preventDefault()
+ if(e.target.id==='reflect')return runWorkshop('finish')
+ if(e.target.id==='guided'){
+  const value=e.target.querySelector('input').value.trim()
+  return value?runWorkshop('write',value):toast('Enter an answer first.')
+ }
+ const n=e.target.dataset.n,input=e.target.querySelector('input'),value=normalize(input.value)
  if(!value)return toast('Enter an answer first.')
  if(e.target.id==='write-real'){real.answer(s,value,award,save);return showResponse()}
  if(n==null){
@@ -224,7 +241,7 @@ document.addEventListener('change',async({target:t})=>{
 document.body.classList.toggle('dark',s.dark);document.body.dataset.theme=s.theme
 await connect(()=>s,data=>{
   localStorage.setItem(storageKey(),JSON.stringify(data))
-  s=data;unlock(s);page=recovery()?'Settings':'Home';render()
+  guided.stop();s=data;unlock(s);page=recovery()?'Settings':'Home';render()
 })
 setInterval(()=>{if((page==='Review'||page==='Home')&&!app.contains(document.activeElement))render()},30000)
 render()
@@ -236,6 +253,7 @@ window.addEventListener('storage',event=>{
   const updated=restore(JSON.parse(localStorage.getItem(storageKey())))
   const changed=updated.unit!==s.unit
   s=updated
+  if(page==='Guided'){guided.stop();guided.handle('index',0,s,save,award);render();return}
   if(page==='Session'&&!changed){
    header()
    document.body.classList.toggle('dark',s.dark)

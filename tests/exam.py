@@ -23,3 +23,4 @@ with sync_playwright() as w:
  assert '/20' in p.inner_text('#app')
  click('weak');click('flip');click('rate:2')
  print('Weekly exam and retry passed')
+ p.unroute_all(behavior="wait");b.close()

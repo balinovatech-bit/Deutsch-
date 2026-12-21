@@ -100,3 +100,23 @@ nav button[data-do=stats]{margin-top:16px}
 .example small{font-size:11px;letter-spacing:.08em;font-weight:800}
 .script .cue .row .link{font-size:13px;margin:0}
 .script button[data-do=forward]{scroll-margin-bottom:120px}
+[data-page=Guided] #app{max-width:720px;margin:auto}
+.studio{background:linear-gradient(120deg,var(--panel),var(--soft));border:1px solid var(--green)}
+.studio span>small:last-child{color:var(--muted);letter-spacing:0;font-size:13px;font-weight:600}
+[data-page=Guided] .scenario{margin-bottom:10px}
+[data-page=Guided] .scenario i{font-style:normal;border-radius:14px;padding:10px;background:var(--soft);color:var(--green)}
+[data-page=Guided] .scenario small:last-child{margin-top:7px;color:var(--green);font-weight:700}
+[data-page=Guided] .script{overflow-wrap:anywhere}
+[data-page=Guided] .script .prompt{font-size:19px;color:var(--text)}
+[data-page=Guided] .script .primary{scroll-margin-bottom:110px}
+[data-page=Guided] .example b{display:block;margin-top:6px}
+.lex .row{padding:8px 0}.lex .row+.row{border-top:1px solid var(--line)}
+.lex span{flex:1;min-width:0}.lex small,#capture small,#guided small{display:block;margin-top:5px}
+.primer blockquote,.assembly{margin:15px 0;padding:16px;border-radius:14px;background:var(--soft);font-size:18px;font-weight:750}
+#guided input,#capture audio{width:100%;font-size:16px;margin-top:12px}
+#reflect label{display:flex;gap:10px;align-items:center;min-height:54px;padding:8px 0}
+#reflect input{width:21px;height:21px;flex:none;accent-color:var(--green)}
+#draft{display:block;width:100%;min-height:105px;margin:10px 0;padding:12px;resize:vertical;font:inherit;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text)}
+#capture{margin-top:18px}
+.letters{display:flex;gap:3px;margin-top:8px}
+.letters button{flex:1;padding:6px 0;min-width:0;min-height:39px}

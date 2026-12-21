@@ -12,5 +12,5 @@ jobs:
           node-version: 24
       - run: npm ci && npm run build && npm test
       - run: pip install playwright && python -m playwright install --with-deps chromium
-      - run: python tests/audit.py && python tests/complete.py && python tests/exam.py && python tests/real.py
+      - run: python tests/audit.py && python tests/complete.py && python tests/exam.py && python tests/real.py && python tests/guided.py
       - run: GOOGLE_ENABLED=true SUPABASE_URL=https://test.supabase.co SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npm run build && python tests/cloud.py

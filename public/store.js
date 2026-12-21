@@ -1,3 +1,5 @@
+import {validTrack} from './engine.js'
+import {firstDay} from './first-day.js'
 import {enrich} from './growth.js'
 export function day(offset=0){
  const d=new Date();d.setDate(d.getDate()+offset)
@@ -21,7 +23,7 @@ export function restore(s){
  const id=(x,n=200)=>Number.isInteger(x)&&x>=0&&x<n
  const validKey=(k,n)=>String(+k)===k&&id(+k,n)
  const map=(obj,fn)=>obj&&Object.getPrototypeOf(obj)===Object.prototype&&Object.entries(obj).every(([k,v])=>fn(k,v))
- if(s?.version!==1||
+ if(s?.version!==1||(firstDay.id in s&&!validTrack(s[firstDay.id],firstDay))||
  ('real' in s&&!map(s.real,(k,v)=>validKey(k,30)&&v&&id(v.step,5)&&id(v.level,5)&&Number.isSafeInteger(v.due)&&(v.step===4?v.due>0&&v.due<8640000000000000:v.due===0)))||
  ('checks' in s&&(!Array.isArray(s.checks)||!s.checks.every(n=>id(n,15)&&s.real?.[2*n]?.step===4&&s.real?.[2*n+1]?.step===4)||new Set(s.checks).size!==s.checks.length))||
  ['planned','effects'].some(k=>k in s&&typeof s[k]!=='boolean')||!id(s.unit,10)||![5,10,15,20,30].includes(s.goal)||typeof s.dark!=='boolean'||
