@@ -21,7 +21,7 @@ export function restore(s){
  const id=(x,n=200)=>Number.isInteger(x)&&x>=0&&x<n
  const validKey=(k,n)=>String(+k)===k&&id(+k,n)
  const map=(obj,fn)=>obj&&Object.getPrototypeOf(obj)===Object.prototype&&Object.entries(obj).every(([k,v])=>fn(k,v))
- if(s?.version!==1||!id(s.unit,10)||![5,10,15,20,30].includes(s.goal)||typeof s.dark!=='boolean'||
+ if(s?.version!==1||['planned','effects'].some(k=>k in s&&typeof s[k]!=='boolean')||!id(s.unit,10)||![5,10,15,20,30].includes(s.goal)||typeof s.dark!=='boolean'||
  !['book','done','solved'].every((k,i)=>Array.isArray(s[k])&&s[k].every(x=>id(x,[200,30,40][i]))&&new Set(s[k]).size===s[k].length)||
  !map(s.cards,(k,v)=>validKey(k)&&id(v.level,5)&&id(v.interval,181)&&Number.isFinite(v.due)&&v.due>0&&v.due<8640000000000000)||
  !map(s.pos,(k,v)=>validKey(k,10)&&id(v,20))||!map(s.notes,(k,v)=>validKey(k)&&typeof v==='string'&&v.length<=500)||

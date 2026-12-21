@@ -36,4 +36,17 @@ with sync_playwright() as w:
  assert p.evaluate("JSON.parse(localStorage['meister.v1']).solved.length")==40
  assert p.evaluate("JSON.parse(localStorage['meister.v1']).goal")==30
  print('Two-tab sync and reload passed')
+ def click(a):p.locator('[data-do="'+a+'"]').first.click()
+ click('page:Home');click('setup');click('assess')
+ for n in range(9):
+  click('response:1' if n!=3 else 'response:0')
+  click('advance')
+ click('pace:15');click('apply')
+ assert 'At the café' in p.inner_text('.hero')
+ click('page:Course');p.locator('[data-day="9"]').check()
+ assert '1 of 30' in p.inner_text('.route-head')
+ p.reload();click('page:Course');assert p.locator('[data-day="9"]').is_checked()
+ assert p.evaluate("JSON.parse(localStorage['meister.v1']).solved.length")==40
+ assert p.evaluate("JSON.parse(localStorage['meister.v1']).goal")==15
+ print('Placement, saved plan and course steps passed')
  assert not errors,errors

@@ -1,0 +1,74 @@
+.plan,.route-head,.identity{
+ background:var(--panel);border:1px solid var(--line);border-radius:22px;
+ padding:22px;margin-top:18px;box-shadow:var(--shadow)
+}
+.plan h2,.identity h2,.route-head h2{margin:0;line-height:1.28}
+.plan progress,.route-head progress{margin:12px 0 6px}
+.plan .task{width:100%;display:flex;text-align:left;gap:14px;padding:13px 0;border:0;border-radius:0;background:transparent}
+.task+.task{border-top:1px solid var(--line)}
+.task:last-child{padding-bottom:0}
+.task span,.trail summary span{flex:1;min-width:0}
+.task small,.trail b{display:block}
+.task b{font-size:15px}
+.task i,.trail i,.identity i{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center}
+.task>svg,.trail summary>svg{color:var(--green);width:18px;flex:none}
+.dashboard>div:last-child .garden{margin:0 0 15px;padding:13px;gap:9px}
+.dashboard .garden strong,.dashboard .garden>svg{display:none}
+.dashboard .garden b{font-size:14px}
+[data-page=Course] #app,[data-page=Setup] #app{display:block;max-width:740px;margin:auto}
+.route-head{background:linear-gradient(100deg,var(--soft),var(--panel));margin-bottom:25px}
+.route-head h2{margin-top:7px}.route-head p{margin:2px 0}
+.trail{position:relative}
+.trail:before{content:'';position:absolute;inset:30px auto 30px 42px;border-left:3px dashed var(--line)}
+.trail details{position:relative;padding:0;overflow:hidden}
+.trail summary{display:flex;align-items:center;gap:16px;list-style:none;padding:17px 20px}
+.trail summary::-webkit-details-marker{display:none}
+.trail summary:focus-visible{outline-offset:-4px}
+.trail summary small{color:var(--muted);font-size:12px;letter-spacing:.04em}
+.trail b{font-size:18px;letter-spacing:-.03em}
+.trail i{font-style:normal;font-weight:800;border-radius:50%;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.trail .current{border-color:var(--green)}
+.trail .current summary,.trail .passed i{background:var(--soft);color:var(--green)}
+.trail .current i{color:var(--panel);background:var(--green)}
+.trail details[open] summary>svg{transform:rotate(90deg)}
+.stage{padding:18px 22px}.stage small{display:block;margin-bottom:10px}
+.trail .stage label{min-height:44px;padding-left:0}
+.stage input,#effects{width:20px;height:20px;accent-color:var(--green);vertical-align:middle}
+.stage button{margin-top:12px}
+.identity{background:linear-gradient(135deg,var(--soft),var(--panel))}
+.identity i{width:60px;height:60px;font-size:35px;background:var(--panel);font-style:normal}
+.identity img{width:45px}.identity .row>div{min-width:0;overflow-wrap:anywhere;flex:1}
+.identity .stats div{background:var(--panel);border-radius:16px;padding:13px 2px}
+.welcome-plan{max-width:540px;margin:15px auto;text-align:center;padding:32px}
+.welcome-plan img{width:80px;display:block;margin:0 auto 15px}
+.welcome-plan h2{margin:18px 0}.welcome-plan h3{margin:26px 0 10px}
+.welcome-plan .pace{display:flex;gap:6px;justify-content:center;margin:15px 0}
+.pace button{flex:1;padding:12px 0}
+.welcome-plan button.option,.welcome-plan button.primary{width:100%;margin-top:10px;min-height:48px}
+.welcome-plan progress{margin:15px 0}
+button.primary{background:var(--green);color:var(--panel)}
+.dark button.primary{color:#102421}
+.dark .hero .primary{background:#075943;color:white}
+button.primary:hover:not(:disabled){background:var(--green);color:var(--panel);filter:brightness(.91)}
+@media(max-width:580px){
+ .plan,.route-head,.identity,.welcome-plan{padding:16px}
+ .plan h2,.route-head h2{font-size:20px}
+ .plan .task{gap:9px}.task b{font-size:14px}
+ .task small,.plan>small{font-size:12px}
+ .trail summary{padding:14px;gap:10px}.trail b{font-size:16px}
+ .stage{padding:14px}.stage .primary{width:100%}
+ .trail:before{left:34px}
+ header .portrait,header .round{height:40px;width:40px}
+ nav button{min-height:54px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .happy img,.finish img{animation:nod .5s ease-in-out 2}
+ @keyframes nod{50%{rotate:-9deg;translate:0 -4px}}
+ .stage,.welcome-plan,.plan .task:hover>svg{animation:arrive .2s ease-out}
+}
+nav button[data-do=stats]{margin-top:16px}
+@media(max-width:860px){
+ nav button[data-do=stats]{display:none}
+ nav button:has(em){position:relative}
+ nav button:has(em):after{content:'';position:absolute;top:6px;left:calc(50% + 6px);width:8px;height:8px;background:#ed9046;border:2px solid var(--panel);border-radius:50%}
+}

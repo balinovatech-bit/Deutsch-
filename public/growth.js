@@ -45,12 +45,12 @@ export function recommendations(s){
  const w=weak(s),d=due(s)
  return `<article><h3>Suggested practice</h3><p>${d.length} due for review · ${w.length} words to revisit</p><div class="row">${d.length?btn('Review due cards','due','primary'):''}${w.length?btn('Retry mistakes','weak','primary'):''}${!w.length&&!d.length?btn('Continue this unit','page:Practice','link'):''}</div>${w.slice(0,6).map(i=>btn(escapeText(words[i][0])+' × '+s.misses[i],'word:'+i,'chip')).join('')}</article>`
 }
-export function report(s){
+export function report(s,profileCard=""){
  const dates=range(-6,7).map(i=>day(i)),events=s.log.filter(e=>e[0]>=new Date(dates[0]+'T00:00').getTime()),attempts=events.filter(e=>e[1]!==0)
  const accuracy=a=>a.length?Math.round(a.filter(e=>e[3]).length/a.length*100)+'%':'—'
  const count=dates.reduce((n,k)=>n+(s.days[k]||0),0)
  const mastered=Object.values(s.cards).filter(c=>c.level===4).length
- return `<h1>My progress</h1>${garden(s)}<article><h3>Last seven days</h3><div class="stats">${[[count,'Activities'],[count*5,'XP'],[accuracy(attempts),'Accuracy']].map(([a,b])=>'<div><strong>'+a+'</strong><small>'+b+'</small></div>').join('')}</div>
+ return `<h1>My progress</h1>${profileCard}${garden(s)}<article><h3>Last seven days</h3><div class="stats">${[[count,'Activities'],[count*5,'XP'],[accuracy(attempts),'Accuracy']].map(([a,b])=>'<div><strong>'+a+'</strong><small>'+b+'</small></div>').join('')}</div>
  ${labels.slice(1).map((label,i)=>{const a=attempts.filter(e=>e[1]===i+1);return '<div class="row spread metric">'+label+'<small>'+a.length+' attempts · '+accuracy(a)+'</small></div>'}).join('')}
  <small>Accuracy uses graded answers since tracking began. History keeps the latest 1,200 attempts.</small></article>
  ${recommendations(s)}
