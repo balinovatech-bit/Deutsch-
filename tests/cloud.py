@@ -24,12 +24,12 @@ with sync_playwright() as w:
   route.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'})
  def page():
   p=b.new_page(viewport=dict(width=375,height=800))
-  p.route('http://meister.test/**',lambda r:r.fulfill(path=root/(r.request.url.split('?')[0].split('/')[-1] or 'index.html')))
+  p.route('https://meister.test/**',lambda r:r.fulfill(path=root/(r.request.url.split('?')[0].split('/')[-1] or 'index.html')))
   p.route('https://test.supabase.co/**',api)
   p.on('pageerror',lambda e: errors.append(str(e)))
   p.on('dialog',lambda d:d.accept())
   p.set_default_timeout(5000)
-  p.goto('http://meister.test/')
+  p.goto('https://meister.test/')
   return p
  def click(p,a):p.locator('[data-do="'+a+'"]').first.click()
  def login(p):
@@ -59,7 +59,7 @@ with sync_playwright() as w:
  assert not errors,errors
  print('Simulated login, guest migration, upload, second browser, rewards, download passed')
 
- p.goto('http://meister.test/?recover=1')
+ p.goto('https://meister.test/?recover=1')
  p.fill('#new-password','new-long-password')
  p.fill('#repeat-password','new-long-password')
  click(p,'cloud-update')
@@ -75,3 +75,17 @@ with sync_playwright() as w:
  assert row[0]['data']['goal']==15
  assert not errors,errors
  print('Recovery, resend and pending sign-out passed')
+
+ from urllib.parse import urlparse,parse_qs
+ guest=page()
+ click(guest,'page:Settings')
+ google=guest.locator('[data-do="cloud-google"]')
+ enabled='"google":true' in (root/'config.js').read_text()
+ assert google.count()==int(enabled)
+ if enabled:
+  with guest.expect_request('https://test.supabase.co/auth/v1/authorize*') as out:
+   google.click()
+  query=parse_qs(urlparse(out.value.url).query)
+  assert query['provider']==['google'] and query['redirect_to']==['https://meister.test/']
+  assert query['code_challenge_method'][0].lower()=='s256'
+  print('Google sign-in redirect passed')
