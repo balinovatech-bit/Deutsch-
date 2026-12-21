@@ -30,5 +30,13 @@ with sync_playwright() as w:
  for i in range(13):
   click('flip');click('rate:2')
  check('mobile long word',p.evaluate('document.body.scrollWidth<=innerWidth'))
+ click('page:Settings')
+ backup=p.evaluate("localStorage['meister.v1']").encode()
+ p.select_option('#goal','30')
+ for action,expected in [('decline',30),('accept',10)]:
+  p.set_input_files('#file',dict(name='progress.json',mimeType='application/json',buffer=backup))
+  p.locator('dialog [data-'+action+']').click()
+  p.wait_for_function("!document.querySelector('dialog')")
+  check('backup '+action,state()['goal']==expected)
  check('errors',not errors)
  print(errors)

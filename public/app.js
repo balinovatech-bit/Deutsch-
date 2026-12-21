@@ -2,7 +2,7 @@ import {avatars,profile,garden,quest,record,report,unlock,weak,recommendations,e
 import {storageKey,connect,queue,account,auth,recovery} from './cloud.js'
 import {words,units,verbs,sounds} from './course.js'
 import {fresh,restore,day,streak,due,schedule} from './store.js'
-import {matchesExercise,icon,btn,bar,range,shuffle,normalize,escapeText,toast,say} from './ui.js'
+import {decide,matchesExercise,icon,btn,bar,range,shuffle,normalize,escapeText,toast,say} from './ui.js'
 const $=q=>document.querySelector(q),app=$('#app')
 let s=fresh(),local=true
 try{s=restore(JSON.parse(localStorage.getItem(storageKey())||JSON.stringify(s)))}catch{local=false;toast('Could not load saved progress. Back up before leaving.')}
@@ -22,13 +22,16 @@ const title=(a,b='')=>`<div class="row spread"><h1>${a}</h1>${b}</div>`
 const tile=([ic,n,d],i)=>btn(`<i class="tone${i}">${icon(ic)}</i><span><b>${n}</b><small>${d}</small></span>`,'mode:'+i,'tile')
 function header(){
  document.body.dataset.theme=s.theme
- $('header').innerHTML=`<div class="row"><span class="flag"></span> German <em>A1</em></div><div class="row"><b class="row fire">${icon('Fire')}${streak(s)} days</b><button class="row xp" data-do="page:Progress" aria-label="View progress and XP">${icon('Bolt')}${xp()} XP</button>${btn(avatars[s.avatar]+'<span class="sr">My profile</span>','page:Settings','portrait')}${btn(icon('Moon')+'<span class="sr">Switch theme</span>','theme','round')}</div>`
+ $('header').innerHTML=`<div class="row"><span class="flag"></span><span class="language">German</span><em>A1</em></div><div class="row"><b class="row fire">${icon('Fire')}${streak(s)} ${streak(s)===1?"day":"days"}</b><button class="row xp" data-do="page:Progress" aria-label="View progress and XP">${icon('Bolt')}${xp()} XP</button>${btn((s.avatar===0?'<img src="cat.svg" alt="">':avatars[s.avatar])+'<span class="sr">My profile</span>','page:Settings','portrait')}${btn(icon(s.dark?'Sun':'Moon')+'<span class="sr">Switch theme</span>','theme','round')}</div>`
 }
 function render(){
+ document.body.classList.remove('boot')
+ document.body.dataset.page=page
  document.body.classList.toggle('dark',s.dark);header()
  $('nav').innerHTML=menus.map(n=>btn(icon(n)+n+(n==='Review'&&due(s).length?'<em>'+due(s).length+'</em>':''),'page:'+n,(page===n||page==='Session'&&n===(review?'Review':'Practice'))?'active':'')).join('')
  $('#foot').innerHTML=`<small>COURSE PROGRESS</small><b>${Object.keys(s.cards).filter(seen).length} / 200 words</b>${bar(Object.keys(s.cards).filter(seen).length/2)}<small>${local?(storageKey()==='meister.v1'?'Saved on this device':'Account progress'):'Session only · export to save'}</small>`
  app.innerHTML=({Home:home,Progress:()=>report(s),Practice:practice,Course:course,Words:bank,Review:revision,Settings:settings,Session:session})[page]()
+ document.querySelector('nav .active')?.setAttribute('aria-current','page')
  if(page==='Words'){$('#search').value=search;list()}
 }
 function home(){
@@ -37,7 +40,7 @@ function home(){
  const action=complete?(nextUnit==null?btn('Review words'+icon('Arrow'),'page:Review','primary'):btn('Next unit'+icon('Arrow'),'open:'+nextUnit,'primary')):btn((s.pos[s.unit]!=null?'Continue learning':'Start learning')+icon('Arrow'),'mode:0','primary')
  const done=s.days[day()]||0,h=new Date().getHours(),g=h<12?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'
  const weekly=range(-6,7).map(d=>s.days[day(d)]||0)
- return title(g+(s.name?', '+escapeText(s.name):'')+'!',btn('My progress →','page:Progress','link'))+`<div class="dashboard"><div><div class="hero"><div class="land"><img src="cat.svg" alt="">${done>=s.goal?'<span class="cheer">Super!</span>':''}</div><div class="copy"><small>UNIT ${String(s.unit+1).padStart(2,'0')} &nbsp; / &nbsp; 10</small><h2>${unit()[0]}</h2><p>${complete?'All 20 words learned ✓':'20 words · 2 grammar rules'}</p>${action}</div></div>
+ return title(g+(s.name?', '+escapeText(s.name):'')+'!',btn('My progress →','page:Progress','link'))+`<div class="dashboard"><div><div class="hero"><div class="land"><div class="mascot"><img src="cat.svg" alt=""></div>${done>=s.goal?'<span class="cheer">Super!</span>':''}</div><div class="copy"><small>UNIT ${String(s.unit+1).padStart(2,'0')} &nbsp; / &nbsp; 10</small><h2>${unit()[0]}</h2><p>${complete?'All 20 words learned ✓':'20 words · 2 grammar rules'}</p>${action}</div></div>
  ${garden(s)}<div class="row spread"><h2>Quick practice</h2>${btn('All modes →','page:Practice','link')}</div><div class="tiles">${modes.slice(0,4).map(tile).join('')}</div>
  <div class="row spread"><h2>Learning path</h2>${btn('All units →','page:Course','link')}</div>${units.map((_,i)=>i>=Math.min(7,s.unit)&&i<Math.min(7,s.unit)+3?unitRow(i):'').join('')}</div>
  <div><article><div class="row spread"><h3>Daily goal</h3>${btn('Edit','page:Settings','link')}</div><div class="ring" style="--p:${Math.min(100,done/s.goal*100)}%"><div><strong>${done} / ${s.goal}</strong><small>activities</small></div></div><p>${done>=s.goal?'Ziel erreicht! Goal reached.':(s.goal-done)+' more to reach your goal'}</p></article>
@@ -52,13 +55,13 @@ function revision(){
  return title('Review')+recommendations(s)+`<article><h2>${d.length} words due</h2><p>Rate your recall after revealing a card. Stronger recall means a longer wait before the next review.</p>${d.length?btn('Review now','due','primary'):btn('Study new words','page:Practice','primary')}</article><h2>Coming up</h2>`+(next.slice(0,30).map(i=>`<div class="entry"><b>${words[i][0]}</b><small>${new Date(s.cards[i].due).toLocaleString()}</small></div>`).join('')||'<p>Rate a flashcard to schedule it.</p>')
 }
 function bank(){return title('Word bank')+`<div class="row"><input id="search" placeholder="Search German or English" aria-label="Search words"><select id="filter" aria-label="Filter words">${['All','Saved','Learning','Learned','This unit'].map(x=>`<option ${filter===x?'selected':''}>${x}</option>`).join('')}</select></div><div id="list"></div>`}
-const star=i=>btn((s.book.includes(i)?'★':'☆')+'<span class="sr">Toggle saved word</span>','star:'+i,'star')
+const star=i=>btn(icon('Words')+'<span class="sr">'+(s.book.includes(i)?'Remove bookmark':'Save word')+'</span>','star:'+i,'star'+(s.book.includes(i)?' saved':''))
 function list(){
  search=$('#search').value;const q=search.trim().toLowerCase()
  const found=words.map(([a,b,c],i)=>[a,c].join(' ').toLowerCase().includes(q)&&({All:true,Saved:s.book.includes(i),Learning:s.cards[i]&&!seen(i),Learned:seen(i),'This unit':ids().includes(i)})[filter]? `<div class="entry">${star(i)}${btn('<b>'+a+'</b><small>'+b+'</small>','word:'+i,'wordlink')}<span>${c}</span>${btn(icon('Sound')+'<span class="sr">Listen</span>','say:'+i,'round')}</div>`:'').join('')
- $('#list').innerHTML=found||'<p>No matching words.</p>'
+ $('#list').innerHTML=found||'<article class="empty">'+icon('Words')+'<h3>'+(filter==='Saved'&&!q?'No saved words yet':'No matching words')+'</h3><p>'+(filter==='Saved'&&!q?'Tap a bookmark beside any word to keep it here.':'Try another spelling or clear your filters.')+'</p>'+btn('Show all words','clear-search','primary')+'</article>'
 }
-function settings(){return title('Settings')+(recovery()?account()+profile(s):profile(s)+account())+`<article><h3>Daily goal</h3><p>Each card rating, quiz answer or newly solved grammar exercise earns 5 XP and counts as one activity.</p><select id="goal" aria-label="Daily goal">${[5,10,15,20,30].map(n=>`<option value="${n}" ${s.goal===n?'selected':''}>${n} activities</option>`).join('')}</select></article><article><h3>Appearance</h3>${btn(s.dark?'Use light mode':'Use dark mode','theme')}</article><article><h3>Your progress</h3><p>Guest progress and notes stay in this browser. Export a backup before moving to another device or deployment.</p><div class="row">${btn('Export backup','export','primary')}${btn('Restore backup','import')}</div></article>`}
+function settings(){return title('Settings')+account()+profile(s)+`<article><h3>Daily goal</h3><p>Each card rating, quiz answer or newly solved grammar exercise earns 5 XP and counts as one activity.</p><select id="goal" aria-label="Daily goal">${[5,10,15,20,30].map(n=>`<option value="${n}" ${s.goal===n?'selected':''}>${n} activities</option>`).join('')}</select></article><article><h3>Appearance</h3>${btn(s.dark?'Use light mode':'Use dark mode','theme')}</article><article><h3>Your progress</h3><p>Guest progress and notes stay in this browser. Export a backup before moving to another device or deployment.</p><div class="row">${btn('Export backup','export','primary')}${btn('Restore backup','import')}</div></article>`}
 function start(m,items,rev=false,isExam=false){
  exam=isExam
  fromWords=page==='Words';if(fromWords)bankScroll=scrollY;mode=m;review=rev;page='Session';pos=0;wrong=[];reverse=false
@@ -80,24 +83,29 @@ function session(){
  const top=back+title(exam?'Weekly exam':modes[mode][1],mode>=4?selector():'')
  if(mode===4)return top+sample().slice(0,2).map(([name,text,de,en],i)=>`<article><small>RULE ${s.unit*2+i+1}</small><h2>${name}</h2><p>${text}</p><blockquote><b>${de}</b><p>${en}</p>${btn(icon('Sound')+' Listen','line:'+i)}</blockquote></article>`).join('')+'<h2>Exercises</h2><p>Enter the missing words or the full sentence. Check capitalization.</p>'+sample().slice(6).map(([prompt,answer],i)=>`<article><b>${prompt}</b><form data-n="${i}" class="row"><input aria-label="Answer ${i+1}" required autocomplete="off" autocapitalize="off"><button class="primary">Check</button></form>${btn('Show answer','show:'+i,'link')}<div id="f${i}" role="status">${s.solved.includes(s.unit*4+i)?'✓ Solved':''}</div></article>`).join('')
  if(mode===5)return top+'<p>Take one role, then switch and repeat.</p>'+sample().slice(2,6).map(([de,en],i)=>`<article class="bubble"><small>SPEAKER ${i%2?'B':'A'}</small><h3>${de}</h3>${btn(icon('Sound')+' Listen','line:'+(2+i))}<details><summary>Translation</summary>${en}</details></article>`).join('')+btn('Play both parts','both','primary')
- if(pos>=deck.length)return top+`<article><h2>Geschafft!</h2><p>${mode===0?deck.length+(deck.length===1?' card reviewed':' cards reviewed'):(deck.length-wrong.length)+' / '+deck.length+' correct'}</p>${wrong.map(i=>'<p>'+words[i][0]+' · '+words[i][2]+'</p>').join('')}<div class="row">${wrong.length?btn('Retry mistakes','retry','primary'):''}${fromWords?btn('Return to words','page:Words','primary'):review?btn('Back to review','page:Review'):btn('Choose practice','page:Practice')}</div></article>`
+ if(pos>=deck.length)return top+`<article class="finish"><img src="cat.svg" alt=""><small>SESSION COMPLETE</small><h2>Geschafft!</h2><p>${mode===0?deck.length+(deck.length===1?' card reviewed':' cards reviewed'):(deck.length-wrong.length)+' / '+deck.length+' correct'}</p>${wrong.map(i=>'<p>'+words[i][0]+' · '+words[i][2]+'</p>').join('')}<div class="row">${wrong.length?btn('Retry mistakes','retry','primary'):''}${fromWords?btn('Return to words','page:Words','primary'):review?btn('Back to review','page:Review'):btn('Choose practice','page:Practice')}</div></article>`
  const id=deck[pos],[a,b,c]=words[id]
  const sound=btn(icon('Sound')+' Listen','say:'+id)+btn('Slow','slow:'+id)
  const prompt=mode===3?'Listen and type':mode===2||!mode&&reverse?c:a
- const card=`<div class="study"><div class="row spread"><small>${pos+1} / ${deck.length}</small>${!mode?btn(reverse?'EN → DE':'DE → EN','reverse','link'):''}${star(id)}</div>${bar(100*pos/deck.length)}<h2 lang="de">${prompt}</h2>
- ${mode===0? `<p>${reverse&&!flip?'Translate to German':b}</p><div class="row center">${sound}</div>${flip?`<h3>${reverse?a:c}</h3><input id="note" maxlength="500" aria-label="Personal note" placeholder="Add a personal note…" value="${escapeText(s.notes[id]||'').replaceAll('"','&quot;')}">` :btn('Reveal answer','flip','primary')}` :mode===1?`<div class="tiles">${choices.map(i=>btn(words[i][2],'pick:'+i,'choice')).join('')}</div>`:`<div class="row center">${mode===3?sound+btn('No audio? Show clue','hint','link'):''}</div><form class="row"><input required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type in German" aria-label="German word"><button class="primary">Check</button></form><small>Include the article for nouns. Uppercase matters.</small>`}
+ const card=`<div class="study"><div class="row spread"><small>${pos+1} / ${deck.length}</small>${!mode?btn(reverse?'EN → DE':'DE → EN','reverse','link'):''}${star(id)}</div>${bar(100*pos/deck.length)}<small class="study-label">${units[Math.floor(id/20)][0]}</small><h2 lang="de">${prompt}</h2>
+ ${mode===0? `<p>${reverse&&!flip?'Translate to German':b}</p><div class="row center">${sound}</div>${flip?`<h3>${reverse?a:c}</h3><input id="note" maxlength="500" aria-label="Personal note" placeholder="Add a personal note…" value="${escapeText(s.notes[id]||'').replaceAll('"','&quot;')}">` :btn('Reveal answer'+icon('Arrow'),'flip','primary')}` :mode===1?`<div class="tiles">${choices.map(i=>btn(words[i][2],'pick:'+i,'choice')).join('')}</div>`:`<div class="row center">${mode===3?sound+btn('No audio? Show clue','hint','link'):''}</div><form class="row"><input required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type in German" aria-label="German word"><button class="primary">Check</button></form><small>Include the article for nouns. Uppercase matters.</small>`}
  <div role="status" id="feedback"></div></div>`
  return top+card+(mode===0&&flip?`<div class="ratings">${['Again','Hard','Good','Easy','Mastered'].map((x,i)=>btn(x+'<small>'+(i?schedule(s.cards[id],i).interval+'d':'10 min')+'</small>','rate:'+i)).join('')}</div>`: '')
 }
-function grade(ok){
+function grade(ok,picked){
  if(answered)return
  answered=true
  const id=deck[pos]
  if(!ok)wrong.push(id)
+ if(mode===1)document.querySelectorAll('.choice').forEach((el,j)=>{
+  if(choices[j]===id)el.classList.add('correct')
+  else if(choices[j]===picked)el.classList.add('incorrect')
+ })
+ $('.study progress').value=100*(pos+1)/deck.length
  if(exam&&pos===deck.length-1){s.exams.unshift([Date.now(),deck.length-wrong.length]);s.exams=s.exams.slice(0,52)}
  record(s,mode,id,ok);award();$('.study').querySelectorAll('form button,.choice,input').forEach(e=>e.disabled=true)
  $('#feedback').innerHTML=`<p class="${ok?'ok':'bad'}">${ok?'✓ Richtig!':'Answer'} · ${words[id][0]} — ${words[id][2]}</p>${btn(pos===deck.length-1?'Results':'Next →','next','primary')}`
- $('#feedback button').focus()
+ $('#feedback button').focus({preventScroll:true});$('#feedback').scrollIntoView({block:'nearest'})
 }
 function next(){
  pos++
@@ -114,13 +122,14 @@ document.addEventListener('click',e=>{
  case 'rename':s.name=$('#nickname').value.trim();save();toast('Profile saved');break
  case 'avatar':s.avatar=i;s.name=$('#nickname').value.trim();save();break
  case 'skin':if(i===3&&!s.badges.includes(1))return;s.theme=i;s.name=$('#nickname').value.trim();save();break
+ case 'clear-search':search='';filter='All';break
  case 'print':return window.print()
  case 'exam':return start(1,shuffle(units.flatMap((_,i)=>shuffle(range(i*20,20)).slice(0,2))),false,true)
  case 'weak':return start(0,weak(s),true)
  case 'page':{
  const returning=page==='Session'&&fromWords&&val==='Words'
  page=val;render();scrollTo(0,returning?bankScroll:0);return}
- case 'theme':s.dark=!s.dark;document.body.classList.toggle('dark',s.dark);save();if(page!=='Settings')return;break
+ case 'theme':s.dark=!s.dark;document.body.classList.toggle('dark',s.dark);save();header();if(page!=='Settings')return;break
  case 'open':s.unit=i;page='Practice';save();scrollTo(0,0);break
  case 'mode':return start(i)
  case 'word':return start(0,[i])
@@ -128,9 +137,9 @@ document.addEventListener('click',e=>{
  case 'retry':return start(mode,wrong)
  case 'reverse':reverse=!reverse;flip=false;break
  case 'flip':flip=true;break
- case 'star':toggle(s.book,i);save();if(page==='Words')return list();button.outerHTML=star(i);return
+ case 'star':toggle(s.book,i);save();if(page==='Words')return list();button.outerHTML=star(i);toast(s.book.includes(i)?'Saved to your word bank':'Bookmark removed');return
  case 'rate':record(s,0,id,i>=2);s.cards[id]=schedule(s.cards[id],i);award();return next()
- case 'pick':return grade(i===id)
+ case 'pick':return grade(i===id,i)
  case 'next':return next()
  case 'hint':{
  const [word,cue,meaning]=words[id]
@@ -172,11 +181,12 @@ document.addEventListener('change',async({target:t})=>{
  try{
  if(t.files[0].size>2000000)throw Error()
  const data=restore(JSON.parse(await t.files[0].text()))
- if(confirm('Replace your current progress and notes with this backup?')){s=data;unlock(s);local=true;save();render();toast(local?'Progress restored':'Restored for this session only')}
+ if(await decide({title:'Restore your backup?',body:'This will replace your current progress and notes'+(storageKey()==='meister.v1'?' in this browser.':' on this account, including its cloud copy.'),yes:'Restore backup'})){s=data;unlock(s);local=true;save();render();toast(local?'Progress restored':'Restored for this session only')}
  }catch{toast('Invalid Meister backup. Progress unchanged.')}
  t.value=''
  }
 })
+document.body.classList.toggle('dark',s.dark);document.body.dataset.theme=s.theme
 await connect(()=>s,data=>{
   localStorage.setItem(storageKey(),JSON.stringify(data))
   s=data;unlock(s);page=recovery()?'Settings':'Home';render()
@@ -200,4 +210,13 @@ window.addEventListener('storage',event=>{
   if(changed&&page==='Session'){page='Home';toast('Active unit changed in another tab.')}
   render()
  }catch{toast('Unable to load progress from another tab.')}
+})
+
+document.addEventListener('keydown',e=>{
+ if(page!=='Session'||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.target.matches('input,textarea,select,button,[contenteditable]'))return
+ let action
+ if(mode===0&&!flip&&e.code==='Space')action='flip'
+ if(mode===0&&flip&&/^[1-5]$/.test(e.key))action='rate:'+(Number(e.key)-1)
+ if(mode===1&&!answered&&/^[1-4]$/.test(e.key))action='pick:'+choices[Number(e.key)-1]
+ if(action){e.preventDefault();document.querySelector('[data-do="'+action+'"]')?.click()}
 })

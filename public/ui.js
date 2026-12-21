@@ -1,4 +1,5 @@
 const paths={
+Sun:"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0",
 Home:'M3 10L12 3l9 7v11h-6v-7H9v7H3Z',
 Course:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
 Practice:'M3 9v6m4-9v12m10-12v12m4-9v6M7 12h10',
@@ -37,4 +38,31 @@ export function matchesExercise(prompt,answer,value){
  const parts=answer.split('…').map(x=>x.trim())
  const full=prompt.replace(/\s*\([^()]*\)\s*$/,'').replace(/___/g,()=>parts.shift())
  return normalize(full)===value
+}
+
+export function decide({title,body,yes,no='Cancel',guest}){
+ const dialog=document.createElement('dialog')
+ dialog.className=guest?'welcome':'confirm'
+ dialog.setAttribute('aria-labelledby','decision-title')
+ dialog.setAttribute('aria-describedby','decision-body')
+ const stats=guest?[
+   [Object.values(guest.days).reduce((a,b)=>a+b,0)*5,'XP earned'],
+   [Object.values(guest.cards).filter(c=>c.level>=2).length,'Learned'],
+   [Object.values(guest.notes).filter(n=>n.trim()).length,'Notes']
+ ]:[]
+ dialog.innerHTML=`${guest?'<div class="vista"><img src="cat.svg" alt=""></div>':'<i>'+icon('Review')+'</i>'}
+ <div class="dialog-copy">${guest?'<small>WILLKOMMEN</small>':''}<h2 id="decision-title">${escapeText(title)}</h2>
+ <p id="decision-body">${escapeText(body)}</p>
+ ${guest?'<div class="stats">'+stats.map(([value,label])=>'<div><strong>'+value+'</strong><small>'+label+'</small></div>').join('')+'</div><p class="fine">Your guest copy stays on this device either way.</p>':''}
+ <button type="button" class="primary" data-accept>${escapeText(yes)} ${icon('Arrow')}</button>
+ <button type="button" data-decline>${escapeText(no)}</button></div>`
+ document.body.append(dialog)
+ return new Promise(resolve=>{
+  dialog.querySelector('[data-accept]').onclick=()=>dialog.close('accept')
+  dialog.querySelector('[data-decline]').onclick=()=>dialog.close('decline')
+  dialog.oncancel=e=>{if(guest)e.preventDefault()}
+  dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='accept')}
+  dialog.showModal()
+  dialog.querySelector(guest?'[data-accept]':'[data-decline]').focus({preventScroll:true})
+ })
 }

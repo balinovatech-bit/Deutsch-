@@ -1,5 +1,5 @@
 import config from './config.js'
-import {btn,toast,escapeText} from './ui.js'
+import {decide,btn,toast,escapeText} from './ui.js'
 import {restore} from './store.js'
 let signingOut=false,busy=false
 let client,user,revision=0,timer,pending=false,running=false,conflict=false,status='Guest mode',read,load
@@ -78,7 +78,11 @@ export async function connect(get,replace){
    const row=await fetchRow()
    if(row){revision=row.revision;replace(restore(row.data))}
    else{
-    const migrate=localStorage.getItem('meister.v1')&&confirm('Copy this device’s guest progress and personal notes to your new account? The guest copy will stay on this device.')
+    const migrate=localStorage.getItem('meister.v1')&&await decide({
+     guest:get(),title:'Bring your progress along?',
+     body:'Copy your guest progress, saved words and personal notes to '+(user.email||'your new account')+' so you can study on any device.',
+     yes:'Copy my progress',no:'Start fresh'
+    })
     replace(migrate?get():restore((await import('./store.js')).fresh()))
     pending=true
    }
@@ -92,10 +96,12 @@ export function recovery(){
  return !!user&&new URLSearchParams(location.search).get('recover')==='1'
 }
 export function account(){
- return `<article><h3>Account</h3><p class="sync" role="status">${status}</p>${!config?'<p>Guest learning is active. Cloud accounts are not connected. Use a backup to move progress to another device.</p>':user?`<p>${escapeText(user.email||'Signed in')}</p><div class="row">${btn('Sync now','cloud-sync')}${btn('Sign out','cloud-out')}</div><details ${recovery()?'open':''}><summary>Change password</summary><label>New password<input required id="new-password" type="password" autocomplete="new-password" minlength="8"></label><label>Repeat password<input required id="repeat-password" type="password" autocomplete="new-password" minlength="8"></label>${btn('Update password','cloud-update','primary')}</details><details><summary>Resolve conflicting changes</summary><p>Export a backup first. Choosing a version replaces the other copy.</p>${btn('Use cloud copy','cloud-pull')}${btn('Use this device','cloud-push')}</details>`:`<p>Sign in to sync your learning.</p>${config.google?btn('Continue with Google','cloud-google','primary')+'<p>Or use your email address</p>':''}<p>For email accounts, confirm your address before signing in for the first time.</p><input required type="email" autocomplete="username" placeholder="Email address" aria-label="Email address" id="email"><div class="row"><input required type="password" minlength="8" autocomplete="current-password" placeholder="Password · 8+ characters" aria-label="Password" id="password"></div><div class="row" style="margin-top:12px">${btn('Sign in','cloud-email','primary')}${btn('Create account','cloud-signup')}</div><div class="row">${btn('Forgot password?','cloud-reset','link')}${btn('Resend confirmation','cloud-resend','link')}</div>`}</article>`
+ return `<article class="account"><h3>Account</h3><p class="sync" role="status">${status}</p>${!config?'<p>Guest learning is active. Cloud accounts are not connected. Use a backup to move progress to another device.</p>':user?`<p>${escapeText(user.email||'Signed in')}</p><div class="row">${btn('Sync now','cloud-sync')}${btn('Sign out','cloud-out')}</div><details ${recovery()?'open':''}><summary>Change password</summary><label>New password<input required id="new-password" type="password" autocomplete="new-password" minlength="8"></label><label>Repeat password<input required id="repeat-password" type="password" autocomplete="new-password" minlength="8"></label>${btn('Update password','cloud-update','primary')}</details><details><summary>Resolve conflicting changes</summary><p>Export a backup first. Choosing a version replaces the other copy.</p>${btn('Use cloud copy','cloud-pull')}${btn('Use this device','cloud-push')}</details>`:`<p>Sign in to sync your learning.</p>${config.google?btn('Continue with Google','cloud-google','google')+'<p>Or use your email address</p>':''}<p>For email accounts, confirm your address before signing in for the first time.</p><input required type="email" autocomplete="username" placeholder="Email address" aria-label="Email address" id="email"><div class="row"><input required type="password" minlength="8" autocomplete="current-password" placeholder="Password · 8+ characters" aria-label="Password" id="password"></div><div class="row" style="margin-top:12px">${btn('Sign in','cloud-email','primary')}${btn('Create account','cloud-signup')}</div><div class="row">${btn('Forgot password?','cloud-reset','link')}${btn('Resend confirmation','cloud-resend','link')}</div>`}</article>`
 }
 export async function auth(action){
  if(busy)return
+ const active=document.querySelector('[data-do="'+action+'"]')
+ if(active){active.disabled=true;active.setAttribute('aria-busy','true')}
  busy=true
  try{
   if(!client)throw Error()
@@ -133,19 +139,19 @@ export async function auth(action){
    if(error)throw error
   }else if(action==='cloud-sync')await sync()
   else if(action==='cloud-out'){
-   if(pending&&!confirm('Changes are not synced. Sign out and keep pending progress for your next sign-in on this device?'))return
+   if(pending&&!await decide({title:'Sign out before syncing?',body:'Unsent changes will stay on this device until you sign back in here.',yes:'Sign out',no:'Stay signed in'}))return
    signingOut=true;clearTimeout(timer)
    const key=storageKey()
    const {error}=await client.auth.signOut({scope:'local'})
    if(error)throw error
    if(!pending){localStorage.removeItem(key);localStorage.removeItem(key+'.revision')}
    location.replace('/')
-  }else if(!running&&confirm('Replace the other version with your selection?')){
+  }else if(!running&&await decide({title:action==='cloud-pull'?'Use your cloud progress?':'Use this device’s progress?',body:action==='cloud-pull'?'This replaces the progress and notes on this device. Export a backup first if you want to keep them.':'Your local progress and notes will replace your cloud copy on every connected device.',yes:action==='cloud-pull'?'Use cloud copy':'Replace cloud copy'})){
    const row=await fetchRow()
    if(!row)return
    if(action==='cloud-pull'){load(restore(row.data));pending=false}
    else pending=true
    conflict=false;revision=row.revision;cache();await sync()
   }
- }catch{signingOut=false;toast('Account action failed. Check your connection and try again.')}finally{busy=false}
+ }catch{signingOut=false;toast('Account action failed. Check your connection and try again.')}finally{busy=false;if(active){active.disabled=false;active.removeAttribute('aria-busy')}}
 }

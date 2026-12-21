@@ -27,15 +27,20 @@ with sync_playwright() as w:
   p.route('https://meister.test/**',lambda r:r.fulfill(path=root/(r.request.url.split('?')[0].split('/')[-1] or 'index.html')))
   p.route('https://test.supabase.co/**',api)
   p.on('pageerror',lambda e: errors.append(str(e)))
-  p.on('dialog',lambda d:d.accept())
+  p.on('dialog',lambda d:(errors.append(d.message),d.dismiss()))
   p.set_default_timeout(5000)
   p.goto('https://meister.test/')
   return p
  def click(p,a):p.locator('[data-do="'+a+'"]').first.click()
- def login(p):
+ def login(p,choice=None):
   click(p,'page:Settings')
   p.fill('#email',user['email']);p.fill('#password','test-pass-123')
   click(p,'cloud-email')
+  if choice:
+   modal=p.locator('dialog.welcome')
+   modal.wait_for()
+   assert modal.evaluate('(d)=>d.scrollWidth<=d.clientWidth')
+   modal.locator('[data-'+choice+']').click()
   p.wait_for_function('document.querySelector("#foot").innerText.includes("Account progress")')
  p=page();click(p,'page:Settings');p.fill('#nickname','Hallo');click(p,'rename');click(p,'avatar:2');click(p,'skin:2')
  p.fill('#email',user['email'])
@@ -43,7 +48,7 @@ with sync_playwright() as w:
   with p.expect_response(lambda r:'/auth/v1/'+endpoint in r.url and r.request.method=='POST'):
    click(p,action)
   p.wait_for_function("document.querySelector('#toast').innerText.includes('inbox')")
- login(p)
+ login(p,'accept')
  assert 'Hallo' in p.inner_text('h1')
  click(p,'mode:0');click(p,'flip');click(p,'rate:2')
  p.wait_for_timeout(1200)
@@ -68,6 +73,7 @@ with sync_playwright() as w:
  assert '?' not in p.url
  p.select_option('#goal','15')
  click(p,'cloud-out')
+ p.locator('dialog [data-accept]').click()
  p.wait_for_function("document.querySelector('#foot').innerText.includes('Saved on this device')")
  assert p.evaluate("JSON.parse(localStorage['meister.v1.'+'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.revision']).pending")
  login(p)
@@ -76,6 +82,15 @@ with sync_playwright() as w:
  assert not errors,errors
  print('Recovery, resend and pending sign-out passed')
 
+ p.close();p2.close();row.clear()
+ fresh=page()
+ click(fresh,'page:Settings');fresh.fill('#nickname','Guest');click(fresh,'rename')
+ login(fresh,'decline')
+ fresh.wait_for_timeout(1100)
+ assert row[0]['data']['name']==''
+ assert fresh.evaluate("JSON.parse(localStorage['meister.v1']).name")=='Guest'
+ assert not errors,errors
+ print('Start fresh preserves guest profile')
  from urllib.parse import urlparse,parse_qs
  guest=page()
  click(guest,'page:Settings')

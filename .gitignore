@@ -4,3 +4,6 @@ public/client.js
 public/config.js
 .vercel/
 __pycache__/
+
+public/manrope.woff2
+public/manrope-license.txt
