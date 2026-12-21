@@ -1,0 +1,6 @@
+node_modules/
+.env*
+public/client.js
+public/config.js
+.vercel/
+__pycache__/
