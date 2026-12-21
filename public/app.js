@@ -71,7 +71,7 @@ function start(m,items,rev=false,isExam=false){
 }
 function question(){
  flip=false;answered=false;usedHint=false
- if(mode===1)choices=shuffle([deck[pos],...shuffle(range(20*Math.floor(deck[pos]/20),20).filter(i=>i!==deck[pos]&&words[i][2]!==words[deck[pos]][2])).slice(0,3)])
+ if(mode===1&&pos<deck.length)choices=shuffle([deck[pos],...shuffle(range(20*Math.floor(deck[pos]/20),20).filter(i=>i!==deck[pos]&&words[i][2]!==words[deck[pos]][2])).slice(0,3)])
  render()
 }
 function session(){
