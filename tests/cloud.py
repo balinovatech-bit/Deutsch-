@@ -2,6 +2,7 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 import json,time,sys
 root=Path(__file__).resolve().parents[1]/'public'
+assert "https://test.supabase.co" in (root/"config.js").read_text(), "Build with the dummy project before running this test"
 with sync_playwright() as w:
  b=w.chromium.launch(args=['--no-sandbox','--disable-gpu'])
  errors=[]
