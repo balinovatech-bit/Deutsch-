@@ -22,3 +22,5 @@ Use the repository root and vercel.json. Production uses main. Use feature branc
 The dashboard uses local calendar dates. Cards rated Good or higher count as learned. Only flashcard ratings set review intervals. A missed word stays in targeted practice until recalled correctly. History keeps the most recent 1,200 attempts. Quiz accuracy excludes self-rated flashcards. The course uses positional IDs, so migrate existing progress before reordering entries.
 
 For the simulated account test, build with `SUPABASE_URL=https://test.supabase.co SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npm run build`, then run `python tests/cloud.py`. The test intercepts the dummy service in two browser profiles. Rebuild without these test variables afterwards.
+
+For password recovery, also allow the exact redirect URL `https://deutsch-meister-virid.vercel.app/?recover=1` in Supabase Auth. Open recovery links in the browser that requested them. Pending changes are kept under the signed-in user ID on this device if you explicitly choose to sign out before syncing.

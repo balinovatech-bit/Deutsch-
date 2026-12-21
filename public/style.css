@@ -117,3 +117,4 @@ body[data-theme="3"] .primary{background:#894b0d}
 .dark[data-theme="3"]{--bg:#271f18;--panel:#362a20;--soft:#503924;--green:#ffcd80}
 .cheer{position:absolute;right:4%;top:12%;padding:5px 12px;border-radius:20px 20px 20px 0;background:#fff9ee;color:#155244;font-weight:bold;transform:rotate(7deg)}
 @media(prefers-reduced-motion:no-preference){.garden:hover .garden-art,.hero:hover .land img{transform:rotate(-5deg);transition:transform .23s}.earned{animation:appear .24s ease-out}@keyframes appear{from{transform:translateY(4px);opacity:.5}}}
+#new-password,#repeat-password{display:block;width:100%;margin-top:5px}

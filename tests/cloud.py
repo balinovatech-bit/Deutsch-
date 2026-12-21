@@ -7,10 +7,11 @@ with sync_playwright() as w:
  b=w.chromium.launch(args=['--no-sandbox','--disable-gpu'])
  errors=[]
  user=dict(id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",email="demo@example.test",aud="authenticated",role="authenticated")
- row=[]
+ row=[];requests=[]
  def api(route):
   req=route.request
-  if req.method=='OPTIONS':return route.fulfill(status=204,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS'})
+  if req.method=='OPTIONS':return route.fulfill(status=204,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,PATCH,PUT,OPTIONS'})
+  requests.append(req.url)
   if '/auth/v1/token' in req.url: data=dict(user=user,expires_at=int(time.time())+3600,expires_in=3600,access_token='test-access',refresh_token='test-refresh',token_type='bearer')
   elif '/rest/v1/meister_progress' in req.url:
    if req.method in ['POST','PATCH']:
@@ -23,7 +24,7 @@ with sync_playwright() as w:
   route.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'})
  def page():
   p=b.new_page(viewport=dict(width=375,height=800))
-  p.route('http://meister.test/**',lambda r:r.fulfill(path=root/(r.request.url.split('/')[-1] or 'index.html')))
+  p.route('http://meister.test/**',lambda r:r.fulfill(path=root/(r.request.url.split('?')[0].split('/')[-1] or 'index.html')))
   p.route('https://test.supabase.co/**',api)
   p.on('pageerror',lambda e: errors.append(str(e)))
   p.on('dialog',lambda d:d.accept())
@@ -37,6 +38,11 @@ with sync_playwright() as w:
   click(p,'cloud-email')
   p.wait_for_function('document.querySelector("#foot").innerText.includes("Account progress")')
  p=page();click(p,'page:Settings');p.fill('#nickname','Hallo');click(p,'rename');click(p,'avatar:2');click(p,'skin:2')
+ p.fill('#email',user['email'])
+ for action,endpoint in [('cloud-reset','recover'),('cloud-resend','resend')]:
+  with p.expect_response(lambda r:'/auth/v1/'+endpoint in r.url and r.request.method=='POST'):
+   click(p,action)
+  p.wait_for_function("document.querySelector('#toast').innerText.includes('inbox')")
  login(p)
  assert 'Hallo' in p.inner_text('h1')
  click(p,'mode:0');click(p,'flip');click(p,'rate:2')
@@ -52,3 +58,20 @@ with sync_playwright() as w:
  p.wait_for_function("document.querySelector('.ring strong')?.innerText.includes('30')")
  assert not errors,errors
  print('Simulated login, guest migration, upload, second browser, rewards, download passed')
+
+ p.goto('http://meister.test/?recover=1')
+ p.fill('#new-password','new-long-password')
+ p.fill('#repeat-password','new-long-password')
+ click(p,'cloud-update')
+ p.wait_for_function("document.querySelector('#toast').innerText.includes('Password updated')")
+ assert any('/auth/v1/user' in url for url in requests)
+ assert '?' not in p.url
+ p.select_option('#goal','15')
+ click(p,'cloud-out')
+ p.wait_for_function("document.querySelector('#foot').innerText.includes('Saved on this device')")
+ assert p.evaluate("JSON.parse(localStorage['meister.v1.'+'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.revision']).pending")
+ login(p)
+ p.wait_for_timeout(900)
+ assert row[0]['data']['goal']==15
+ assert not errors,errors
+ print('Recovery, resend and pending sign-out passed')

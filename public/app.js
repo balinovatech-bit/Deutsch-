@@ -1,5 +1,5 @@
 import {avatars,profile,garden,quest,record,report,unlock,weak,recommendations,enrich} from './growth.js'
-import {storageKey,connect,queue,account,auth} from './cloud.js'
+import {storageKey,connect,queue,account,auth,recovery} from './cloud.js'
 import {words,units,verbs,sounds} from './course.js'
 import {fresh,restore,day,streak,due,schedule} from './store.js'
 import {matchesExercise,icon,btn,bar,range,shuffle,normalize,escapeText,toast,say} from './ui.js'
@@ -58,7 +58,7 @@ function list(){
  const found=words.map(([a,b,c],i)=>[a,c].join(' ').toLowerCase().includes(q)&&({All:true,Saved:s.book.includes(i),Learning:s.cards[i]&&!seen(i),Learned:seen(i),'This unit':ids().includes(i)})[filter]? `<div class="entry">${star(i)}${btn('<b>'+a+'</b><small>'+b+'</small>','word:'+i,'wordlink')}<span>${c}</span>${btn(icon('Sound')+'<span class="sr">Listen</span>','say:'+i,'round')}</div>`:'').join('')
  $('#list').innerHTML=found||'<p>No matching words.</p>'
 }
-function settings(){return title('Settings')+profile(s)+account()+`<article><h3>Daily goal</h3><p>Each card rating, quiz answer or newly solved grammar exercise earns 5 XP and counts as one activity.</p><select id="goal" aria-label="Daily goal">${[5,10,15,20,30].map(n=>`<option value="${n}" ${s.goal===n?'selected':''}>${n} activities</option>`).join('')}</select></article><article><h3>Appearance</h3>${btn(s.dark?'Use light mode':'Use dark mode','theme')}</article><article><h3>Your progress</h3><p>Guest progress and notes stay in this browser. Export a backup before moving to another device or deployment.</p><div class="row">${btn('Export backup','export','primary')}${btn('Restore backup','import')}</div></article>`}
+function settings(){return title('Settings')+(recovery()?account()+profile(s):profile(s)+account())+`<article><h3>Daily goal</h3><p>Each card rating, quiz answer or newly solved grammar exercise earns 5 XP and counts as one activity.</p><select id="goal" aria-label="Daily goal">${[5,10,15,20,30].map(n=>`<option value="${n}" ${s.goal===n?'selected':''}>${n} activities</option>`).join('')}</select></article><article><h3>Appearance</h3>${btn(s.dark?'Use light mode':'Use dark mode','theme')}</article><article><h3>Your progress</h3><p>Guest progress and notes stay in this browser. Export a backup before moving to another device or deployment.</p><div class="row">${btn('Export backup','export','primary')}${btn('Restore backup','import')}</div></article>`}
 function start(m,items,rev=false,isExam=false){
  exam=isExam
  fromWords=page==='Words';if(fromWords)bankScroll=scrollY;mode=m;review=rev;page='Session';pos=0;wrong=[];reverse=false
@@ -179,7 +179,7 @@ document.addEventListener('change',async({target:t})=>{
 })
 await connect(()=>s,data=>{
   localStorage.setItem(storageKey(),JSON.stringify(data))
-  s=data;unlock(s);page='Home';render()
+  s=data;unlock(s);page=recovery()?'Settings':'Home';render()
 })
 setInterval(()=>{if(page==='Review'||page==='Home')render()},30000)
 render()
