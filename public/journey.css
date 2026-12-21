@@ -72,3 +72,31 @@ nav button[data-do=stats]{margin-top:16px}
  nav button:has(em){position:relative}
  nav button:has(em):after{content:'';position:absolute;top:6px;left:calc(50% + 6px);width:8px;height:8px;background:#ed9046;border:2px solid var(--panel);border-radius:50%}
 }
+[data-page=Real] #app,[data-page=Lesson] #app{max-width:710px;margin:auto}
+.real-link,.scenario{width:100%;text-align:left;gap:15px;padding:17px;border-radius:18px}
+.real-link{background:linear-gradient(115deg,var(--soft),var(--panel));margin:16px 0;border-color:var(--line)}
+.real-link i{display:grid;place-items:center;background:var(--panel);color:var(--green);border-radius:14px;width:44px;height:44px;flex:none}
+.real-link span,.scenario span{flex:1;min-width:0}
+.real-link small,.chapter summary small{letter-spacing:.09em;font-size:11px;font-weight:800;color:var(--green)}
+.real-link b,.scenario small,.chapter summary b{display:block}
+.chapter summary b{font-size:19px;margin-bottom:5px}
+.chapter .scenario{margin:10px 0;background:var(--bg)}
+.scenario small{font-weight:500;margin-top:4px}
+.scenario strong{color:var(--green)}
+.script{margin-top:12px;padding:clamp(16px,4vw,32px)}
+.script progress{margin:12px 0}.script h2{margin:10px 0}
+.script .cue,.script .response,.script blockquote{padding:18px;border-radius:18px;background:var(--bg);margin:14px 0}
+.script .cue h3,.script .response h3{margin:8px 0;font-size:21px}
+.script .cue details{padding:10px 14px;margin:6px 0 0;box-shadow:none;font-size:14px}
+.script .link{margin-right:12px;min-height:42px}
+.script button.option,.script button.primary,.chapter .primary{width:100%;margin-top:9px;min-height:49px}
+.script .response.right{background:var(--soft)}.script .response.again{border:2px solid #e2a441}
+.script .response p{margin:8px 0 0;color:var(--text)}
+#write-real input{width:100%;font-size:16px}
+@media(max-width:450px){.real-link,.scenario{padding:13px;gap:10px}.real-link small{letter-spacing:.03em}}
+.example{background:var(--soft);padding:16px;margin:14px 0;border-radius:16px;text-align:left}
+.example h3,.example p{margin:5px 0 10px}
+.example p{font-size:14px;color:var(--text)}
+.example small{font-size:11px;letter-spacing:.08em;font-weight:800}
+.script .cue .row .link{font-size:13px;margin:0}
+.script button[data-do=forward]{scroll-margin-bottom:120px}

@@ -24,3 +24,11 @@ The dashboard uses local calendar dates. Cards rated Good or higher count as lea
 For the simulated account test, build with `SUPABASE_URL=https://test.supabase.co SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npm run build`, then run `python tests/cloud.py`. The test intercepts the dummy service in two browser profiles. Rebuild without these test variables afterwards.
 
 For password recovery, also allow the exact redirect URL `https://deutsch-meister-virid.vercel.app/?recover=1` in Supabase Auth. Open recovery links in the browser that requested them. Pending changes are kept under the signed-in user ID on this device if you explicitly choose to sign out before syncing.
+
+## Real-life German
+
+Open Course → Real-life German for 15 practical modules. Each has a worked example, two short situations and a written checkpoint. Try each reply aloud before selecting it. Listen first hides the German cue, and Show German restores it when speech synthesis is unavailable. Speaking prompts are for self-practice. The checkpoint checks recall of specific phrases, not general proficiency.
+
+The original unit IDs, word bank and grammar history are unchanged. Append new situations in public/scenes.js without renumbering existing ones. The optional real and checks fields in the progress JSON store lesson steps, scheduling and completed checkpoints. Missed situations return after ten minutes. Clean completions schedule reviews after one, three, seven and then 21 days. These intervals are design choices. Run npm test and python tests/real.py for content and browser checks.
+
+The design draws on the [CEFR Companion Volume](https://rm.coe.int/common-european-framework-of-reference-for-languages-learning-teaching/16809ea0d4), [Goethe A1 tasks](https://www.goethe.de/ins/in/en/m/spr/prf/gzsd1.cfm) and [Kim and Webb on spaced practice](https://doi.org/10.1111/lang.12479). The scenarios are original practice material and are not official exam questions.

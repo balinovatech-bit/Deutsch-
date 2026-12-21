@@ -50,11 +50,13 @@ with sync_playwright() as w:
   p.wait_for_function("document.querySelector('#toast').innerText.includes('inbox')")
  login(p,'accept')
  assert 'Hallo' in p.inner_text('h1')
+ click(p,'page:Real');click(p,'scene:0');click(p,'reply:0');click(p,'forward');click(p,'page:Home')
  click(p,'mode:0');click(p,'flip');click(p,'rate:2')
  p.wait_for_timeout(1200)
  assert row[0]['data']['cards']['0']['level']==2
  p2=page();login(p2)
  assert 'Hallo' in p2.inner_text('h1')
+ assert p2.evaluate("JSON.parse(localStorage['meister.v1.'+'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa']).real[0].step")==1
  click(p2,'page:Progress')
  assert 'Unlocked' in p2.inner_text('#app')
  assert p2.evaluate('document.body.scrollWidth<=innerWidth')
