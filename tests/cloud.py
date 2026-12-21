@@ -1,0 +1,53 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import json,time,sys
+root=Path(__file__).resolve().parents[1]/'public'
+with sync_playwright() as w:
+ b=w.chromium.launch(args=['--no-sandbox','--disable-gpu'])
+ errors=[]
+ user=dict(id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",email="demo@example.test",aud="authenticated",role="authenticated")
+ row=[]
+ def api(route):
+  req=route.request
+  if req.method=='OPTIONS':return route.fulfill(status=204,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS'})
+  if '/auth/v1/token' in req.url: data=dict(user=user,expires_at=int(time.time())+3600,expires_in=3600,access_token='test-access',refresh_token='test-refresh',token_type='bearer')
+  elif '/rest/v1/meister_progress' in req.url:
+   if req.method in ['POST','PATCH']:
+    r=req.post_data_json
+    assert r['user_id']==user['id']
+    if not row or r['revision']==row[0]['revision']+1: row[:]=[r];data=[dict(revision=r['revision'])]
+    else:data=[]
+   else:data=row
+  else:data=user
+  route.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'})
+ def page():
+  p=b.new_page(viewport=dict(width=375,height=800))
+  p.route('http://meister.test/**',lambda r:r.fulfill(path=root/(r.request.url.split('/')[-1] or 'index.html')))
+  p.route('https://test.supabase.co/**',api)
+  p.on('pageerror',lambda e: errors.append(str(e)))
+  p.on('dialog',lambda d:d.accept())
+  p.set_default_timeout(5000)
+  p.goto('http://meister.test/')
+  return p
+ def click(p,a):p.locator('[data-do="'+a+'"]').first.click()
+ def login(p):
+  click(p,'page:Settings')
+  p.fill('#email',user['email']);p.fill('#password','test-pass-123')
+  click(p,'cloud-email')
+  p.wait_for_function('document.querySelector("#foot").innerText.includes("Account progress")')
+ p=page();click(p,'page:Settings');p.fill('#nickname','Hallo');click(p,'rename');click(p,'avatar:2');click(p,'skin:2')
+ login(p)
+ assert 'Hallo' in p.inner_text('h1')
+ click(p,'mode:0');click(p,'flip');click(p,'rate:2')
+ p.wait_for_timeout(1200)
+ assert row[0]['data']['cards']['0']['level']==2
+ p2=page();login(p2)
+ assert 'Hallo' in p2.inner_text('h1')
+ click(p2,'page:Progress')
+ assert 'Unlocked' in p2.inner_text('#app')
+ assert p2.evaluate('document.body.scrollWidth<=innerWidth')
+ click(p2,'page:Settings');p2.select_option('#goal','30');p2.wait_for_timeout(1200)
+ click(p,'page:Settings');click(p,'cloud-sync')
+ p.wait_for_function("document.querySelector('.ring strong')?.innerText.includes('30')")
+ assert not errors,errors
+ print('Simulated login, guest migration, upload, second browser, rewards, download passed')
