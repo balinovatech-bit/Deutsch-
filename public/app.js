@@ -14,6 +14,7 @@ enrich(s);unlock(s)
 const award=()=>{s.days[day()]=(s.days[day()]||0)+1;const earned=unlock(s);save();header();if(earned.length)toast('🏅 Unlocked · '+earned.join(', '))}
 const menus=['Home','Course','Practice','Words','Review','Settings']
 const modes=[['Card','Flashcards','Recall and rate each word'],['Quiz','Quick quiz','Choose the English meaning'],['Pen','Spelling','Type the German word'],['Sound','Listening','Write what you hear'],['Course','Grammar','Two rules and four exercises'],['Talk','Dialogue','Listen and take a role']]
+let exam=false
 let search='',fromWords=false,bankScroll=0,usedHint=false
 let page='Home',deck=[],pos=0,flip=false,reverse=false,mode=0,wrong=[],answered=false,choices=[],filter='All',review=false
 const selector=()=>`<select aria-label="Choose unit" id="unit">${units.map(([n],i)=>`<option value="${i}" ${s.unit===i?'selected':''}>${i+1}. ${n}</option>`).join('')}</select>`
@@ -36,7 +37,7 @@ function home(){
  const action=complete?(nextUnit==null?btn('Review words'+icon('Arrow'),'page:Review','primary'):btn('Next unit'+icon('Arrow'),'open:'+nextUnit,'primary')):btn((s.pos[s.unit]!=null?'Continue learning':'Start learning')+icon('Arrow'),'mode:0','primary')
  const done=s.days[day()]||0,h=new Date().getHours(),g=h<12?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'
  const weekly=range(-6,7).map(d=>s.days[day(d)]||0)
- return title(g+(s.name?', '+escapeText(s.name):'')+'!',btn('My progress →','page:Progress','link'))+`<div class="dashboard"><div><div class="hero"><div class="land"><img src="cat.svg" alt=""></div><div class="copy"><small>UNIT ${String(s.unit+1).padStart(2,'0')} &nbsp; / &nbsp; 10</small><h2>${unit()[0]}</h2><p>${complete?'All 20 words learned ✓':'20 words · 2 grammar rules'}</p>${action}</div></div>
+ return title(g+(s.name?', '+escapeText(s.name):'')+'!',btn('My progress →','page:Progress','link'))+`<div class="dashboard"><div><div class="hero"><div class="land"><img src="cat.svg" alt="">${done>=s.goal?'<span class="cheer">Super!</span>':''}</div><div class="copy"><small>UNIT ${String(s.unit+1).padStart(2,'0')} &nbsp; / &nbsp; 10</small><h2>${unit()[0]}</h2><p>${complete?'All 20 words learned ✓':'20 words · 2 grammar rules'}</p>${action}</div></div>
  ${garden(s)}<div class="row spread"><h2>Quick practice</h2>${btn('All modes →','page:Practice','link')}</div><div class="tiles">${modes.slice(0,4).map(tile).join('')}</div>
  <div class="row spread"><h2>Learning path</h2>${btn('All units →','page:Course','link')}</div>${units.map((_,i)=>i>=Math.min(7,s.unit)&&i<Math.min(7,s.unit)+3?unitRow(i):'').join('')}</div>
  <div><article><div class="row spread"><h3>Daily goal</h3>${btn('Edit','page:Settings','link')}</div><div class="ring" style="--p:${Math.min(100,done/s.goal*100)}%"><div><strong>${done} / ${s.goal}</strong><small>activities</small></div></div><p>${done>=s.goal?'Ziel erreicht! Goal reached.':(s.goal-done)+' more to reach your goal'}</p></article>
@@ -58,7 +59,8 @@ function list(){
  $('#list').innerHTML=found||'<p>No matching words.</p>'
 }
 function settings(){return title('Settings')+profile(s)+account()+`<article><h3>Daily goal</h3><p>Each card rating, quiz answer or newly solved grammar exercise earns 5 XP and counts as one activity.</p><select id="goal" aria-label="Daily goal">${[5,10,15,20,30].map(n=>`<option value="${n}" ${s.goal===n?'selected':''}>${n} activities</option>`).join('')}</select></article><article><h3>Appearance</h3>${btn(s.dark?'Use light mode':'Use dark mode','theme')}</article><article><h3>Your progress</h3><p>Guest progress and notes stay in this browser. Export a backup before moving to another device or deployment.</p><div class="row">${btn('Export backup','export','primary')}${btn('Restore backup','import')}</div></article>`}
-function start(m,items,rev=false){
+function start(m,items,rev=false,isExam=false){
+ exam=isExam
  fromWords=page==='Words';if(fromWords)bankScroll=scrollY;mode=m;review=rev;page='Session';pos=0;wrong=[];reverse=false
  deck=items||(m===0?ids():shuffle(ids()))
  if(!items&&m===0){
@@ -69,13 +71,13 @@ function start(m,items,rev=false){
 }
 function question(){
  flip=false;answered=false;usedHint=false
- if(mode===1)choices=shuffle([deck[pos],...shuffle(ids().filter(i=>i!==deck[pos])).slice(0,3)])
+ if(mode===1)choices=shuffle([deck[pos],...shuffle(range(20*Math.floor(deck[pos]/20),20).filter(i=>i!==deck[pos]&&words[i][2]!==words[deck[pos]][2])).slice(0,3)])
  render()
 }
 function session(){
  const parent=fromWords?'Words':review?'Review':'Practice'
  const back=btn('← '+parent,'page:'+parent,'link')
- const top=back+title(modes[mode][1],mode>=4?selector():'')
+ const top=back+title(exam?'Weekly exam':modes[mode][1],mode>=4?selector():'')
  if(mode===4)return top+sample().slice(0,2).map(([name,text,de,en],i)=>`<article><small>RULE ${s.unit*2+i+1}</small><h2>${name}</h2><p>${text}</p><blockquote><b>${de}</b><p>${en}</p>${btn(icon('Sound')+' Listen','line:'+i)}</blockquote></article>`).join('')+'<h2>Exercises</h2><p>Enter the missing words or the full sentence. Check capitalization.</p>'+sample().slice(6).map(([prompt,answer],i)=>`<article><b>${prompt}</b><form data-n="${i}" class="row"><input aria-label="Answer ${i+1}" required autocomplete="off" autocapitalize="off"><button class="primary">Check</button></form>${btn('Show answer','show:'+i,'link')}<div id="f${i}" role="status">${s.solved.includes(s.unit*4+i)?'✓ Solved':''}</div></article>`).join('')
  if(mode===5)return top+'<p>Take one role, then switch and repeat.</p>'+sample().slice(2,6).map(([de,en],i)=>`<article class="bubble"><small>SPEAKER ${i%2?'B':'A'}</small><h3>${de}</h3>${btn(icon('Sound')+' Listen','line:'+(2+i))}<details><summary>Translation</summary>${en}</details></article>`).join('')+btn('Play both parts','both','primary')
  if(pos>=deck.length)return top+`<article><h2>Geschafft!</h2><p>${mode===0?deck.length+(deck.length===1?' card reviewed':' cards reviewed'):(deck.length-wrong.length)+' / '+deck.length+' correct'}</p>${wrong.map(i=>'<p>'+words[i][0]+' · '+words[i][2]+'</p>').join('')}<div class="row">${wrong.length?btn('Retry mistakes','retry','primary'):''}${fromWords?btn('Return to words','page:Words','primary'):review?btn('Back to review','page:Review'):btn('Choose practice','page:Practice')}</div></article>`
@@ -92,6 +94,7 @@ function grade(ok){
  answered=true
  const id=deck[pos]
  if(!ok)wrong.push(id)
+ if(exam&&pos===deck.length-1){s.exams.unshift([Date.now(),deck.length-wrong.length]);s.exams=s.exams.slice(0,52)}
  record(s,mode,id,ok);award();$('.study').querySelectorAll('form button,.choice,input').forEach(e=>e.disabled=true)
  $('#feedback').innerHTML=`<p class="${ok?'ok':'bad'}">${ok?'✓ Richtig!':'Answer'} · ${words[id][0]} — ${words[id][2]}</p>${btn(pos===deck.length-1?'Results':'Next →','next','primary')}`
  $('#feedback button').focus()
@@ -110,8 +113,9 @@ document.addEventListener('click',e=>{
  switch(act){
  case 'rename':s.name=$('#nickname').value.trim();save();toast('Profile saved');break
  case 'avatar':s.avatar=i;s.name=$('#nickname').value.trim();save();break
- case 'skin':s.theme=i;s.name=$('#nickname').value.trim();save();break
+ case 'skin':if(i===3&&!s.badges.includes(1))return;s.theme=i;s.name=$('#nickname').value.trim();save();break
  case 'print':return window.print()
+ case 'exam':return start(1,shuffle(units.flatMap((_,i)=>shuffle(range(i*20,20)).slice(0,2))),false,true)
  case 'weak':return start(0,weak(s),true)
  case 'page':{
  const returning=page==='Session'&&fromWords&&val==='Words'

@@ -55,8 +55,19 @@ export async function connect(get,replace){
   const {data,error}=await client.auth.getSession()
   if(error)throw error
   user=data.session?.user
-  client.auth.onAuthStateChange((_,session)=>{if(session?.user?.id!==user?.id)location.reload()})
+  client.auth.onAuthStateChange((event,session)=>{
+   if(event==='SIGNED_OUT'&&user){
+    const key=storageKey()
+    if(!pending){localStorage.removeItem(key);localStorage.removeItem(key+'.revision')}
+   }
+   if(session?.user?.id!==user?.id)location.reload()
+  })
   if(!user)return
+  addEventListener('storage',e=>{
+   if(e.key!==storageKey()+'.revision'||!e.newValue||running)return
+   const meta=JSON.parse(e.newValue)
+   if(meta.revision>=revision){revision=meta.revision;pending=meta.pending}
+  })
   const key=storageKey(),saved=localStorage.getItem(key),meta=JSON.parse(localStorage.getItem(key+'.revision')||'{}')
   if(saved){
    revision=meta.revision||0;pending=!!meta.pending
@@ -76,18 +87,22 @@ export async function connect(get,replace){
  }catch{user=null;state('Cloud unavailable · guest mode');toast('Could not start sync. Using guest mode.')}
 }
 export function account(){
- return `<article><h3>Account</h3><p class="sync">${status}</p>${!config?'<p>Guest learning is active. Cloud accounts are not connected. Use a backup to move progress to another device.</p>':user?`<p>${escapeText(user.email||'Signed in')}</p><div class="row">${btn('Sync now','cloud-sync')}${btn('Sign out','cloud-out')}</div><details><summary>Resolve conflicting changes</summary><p>Export a backup first. Choosing a version replaces the other copy.</p>${btn('Use cloud copy','cloud-pull')}${btn('Use this device','cloud-push')}</details>`:`<input type="email" placeholder="Email address" aria-label="Email address" id="email">${btn('Email sign-in link','cloud-email')}${config.google?btn('Continue with Google','cloud-google'):''}<p>Open your email link in this browser.</p>`}</article>`
+ return `<article><h3>Account</h3><p class="sync">${status}</p>${!config?'<p>Guest learning is active. Cloud accounts are not connected. Use a backup to move progress to another device.</p>':user?`<p>${escapeText(user.email||'Signed in')}</p><div class="row">${btn('Sync now','cloud-sync')}${btn('Sign out','cloud-out')}</div><details><summary>Resolve conflicting changes</summary><p>Export a backup first. Choosing a version replaces the other copy.</p>${btn('Use cloud copy','cloud-pull')}${btn('Use this device','cloud-push')}</details>`:`<p>Sign in to sync your learning. Confirm your email before signing in for the first time.</p><input required type="email" autocomplete="username" placeholder="Email address" aria-label="Email address" id="email"><div class="row"><input required type="password" minlength="8" autocomplete="current-password" placeholder="Password · 8+ characters" aria-label="Password" id="password"></div><div class="row" style="margin-top:12px">${btn('Sign in','cloud-email','primary')}${btn('Create account','cloud-signup')}</div>${config.google?btn('Continue with Google','cloud-google'):''}`}</article>`
 }
 export async function auth(action){
  try{
   if(!client)throw Error()
   const redirectTo=location.origin+'/'
-  if(action==='cloud-email'){
+  if(action==='cloud-email'||action==='cloud-signup'){
    const el=document.querySelector('#email')
    if(!el.value.trim()||!el.reportValidity())return
-   const {error}=await client.auth.signInWithOtp({email:el.value.trim(),options:{emailRedirectTo:redirectTo}})
-   if(error)throw error
-   toast('Check your email for a sign-in link.')
+   const password=document.querySelector('#password')
+   if(!password.reportValidity())return
+   const credentials={email:el.value.trim(),password:password.value}
+   password.value=''
+   const {error}=action==='cloud-signup'?await client.auth.signUp({...credentials,options:{emailRedirectTo:redirectTo}}):await client.auth.signInWithPassword(credentials)
+   if(error){toast(error.message);return}
+   if(action==='cloud-signup')toast('Confirm your email, then return here to sign in.')
   }else if(action==='cloud-google'){
    const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo}})
    if(error)throw error

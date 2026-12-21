@@ -13,10 +13,12 @@ Use the repository root and vercel.json. Production uses main. Use feature branc
 
 ## Optional accounts
 1. Apply supabase/progress.sql once in a dedicated Supabase project. This creates one private row per authenticated user, including notes, profile and progress. Guest records remain in the browser.
-2. Set the Supabase site URL and allowed redirect URL to the exact production origin with a trailing slash. Enable email links and configure SMTP for public mail. For Google, configure the provider in Supabase with its callback URI in Google Cloud, then set GOOGLE_ENABLED=true.
+2. Set the Supabase site URL and allowed redirect URL to the exact production origin with a trailing slash. Enable email signups and configure SMTP for public mail. For Google, configure the provider in Supabase with its callback URI in Google Cloud, then set GOOGLE_ENABLED=true.
 3. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in the production environment. Use the sb_publishable_ key only. Redeploy.
-4. Sign in from Settings in the same browser that opened the email link. A new account can copy guest progress with confirmation. An existing account loads its own record. Guest progress remains separate. Logout after sync on shared computers.
+4. Create an account in Settings, confirm the email and sign in with your password. A new account can copy guest progress with confirmation. An existing account loads its own record. Guest progress remains separate. Logout after sync on shared computers.
 5. Updates sync after edits and periodically. Simultaneous changes pause uploads. Export a backup before choosing either version in Settings. Restore replaces the current profile. Keep backups private.
 
 ## Learning records
 The dashboard uses local calendar dates. Cards rated Good or higher count as learned. Only flashcard ratings set review intervals. A missed word stays in targeted practice until recalled correctly. History keeps the most recent 1,200 attempts. Quiz accuracy excludes self-rated flashcards. The course uses positional IDs, so migrate existing progress before reordering entries.
+
+For the simulated account test, build with `SUPABASE_URL=https://test.supabase.co SUPABASE_PUBLISHABLE_KEY=sb_publishable_test npm run build`, then run `python tests/cloud.py`. The test intercepts the dummy service in two browser profiles. Rebuild without these test variables afterwards.
